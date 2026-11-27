@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chroma · Detector de color</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f1ec;--card:#fff;--tx:#1d1b24;--mut:#6e6a78;--line:#e3ded6;--acc:#6c4cf5;--acc2:#ff5fa2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0d14;--card:#1a1824;--tx:#f3f1fa;--mut:#9a96aa;--line:#2b2838;--acc:#8b73ff;--acc2:#ff6fae}}
+:root[data-theme="dark"]{--bg:#0e0d14;--card:#1a1824;--tx:#f3f1fa;--mut:#9a96aa;--line:#2b2838;--acc:#8b73ff;--acc2:#ff6fae}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;
+background-image:radial-gradient(60% 40% at 15% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent),radial-gradient(50% 40% at 90% 10%,color-mix(in srgb,var(--acc2) 18%,transparent),transparent)}
+.app{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo{width:30px;height:30px;border-radius:50%;background:conic-gradient(#f43,#fb0,#4c4,#2cf,#85f,#f4a,#f43)}
+.sub{color:var(--mut);margin:6px 0 18px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:14px;box-shadow:0 10px 40px -20px rgba(60,30,140,.35)}
+select{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:.95rem;margin-bottom:12px}
+.view{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:3/4;display:grid;place-items:center}
+video,canvas{width:100%;height:100%;object-fit:cover;display:block}
+canvas{display:none;cursor:crosshair}
+.reticle{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.45),inset 0 0 0 2px rgba(0,0,0,.35);pointer-events:none}
+.reticle:after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;background:#fff;border-radius:50%;box-shadow:0 0 0 1px #000}
+.msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:#ddd;padding:24px;font-size:.95rem;background:#15131d}
+.hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#fff;font-size:.8rem;text-shadow:0 1px 4px #000;pointer-events:none}
+.btns{display:flex;gap:10px;margin-top:12px}
+button{font:inherit;border:0;border-radius:16px;padding:15px 18px;cursor:pointer;font-weight:600;color:var(--tx);background:var(--bg);border:1px solid var(--line)}
+button.main{flex:1;color:#fff;border:0;font-size:1.05rem;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 8px 24px -8px var(--acc)}
+button:active{transform:scale(.98)}
+.result{margin-top:16px;display:none;gap:14px;align-items:center}
+.swatch{width:92px;height:92px;border-radius:22px;border:1px solid var(--line);flex:none}
+.name{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.meta{color:var(--mut);font-size:.88rem;margin-top:6px;line-height:1.5;font-variant-numeric:tabular-nums}
+.near{margin-top:4px;font-size:.85rem;color:var(--mut)}
+h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin:22px 4px 10px}
+.hist{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:none;text-align:center;font-size:.72rem;color:var(--mut);width:68px}
+.chip i{display:block;height:48px;border-radius:14px;border:1px solid var(--line);margin-bottom:4px}
+.empty{color:var(--mut);font-size:.88rem;padding:4px}
+.app{max-width:min(560px,100%)}
+.view{aspect-ratio:auto;height:clamp(220px,56dvh,720px)}
+.result{display:flex!important;margin-top:14px}
+.badge{position:absolute;left:10px;right:10px;top:10px;display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;background:rgba(15,13,22,.72);backdrop-filter:blur(8px);color:#fff;pointer-events:none}
+.badge i{width:30px;height:30px;border-radius:50%;border:2px solid #fff;flex:none}
+.badge b{font-size:1rem}
+.badge span{margin-left:auto;font:600 .95rem ui-monospace,Menlo,monospace}
+.hex{font:700 1.05rem ui-monospace,Menlo,monospace;padding:4px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:inline-block}
+@media (min-aspect-ratio:5/4){
+.app{max-width:1100px;padding-top:12px}
+.sub{display:none}
+.card{display:grid;grid-template-columns:1fr minmax(280px,360px);grid-template-rows:auto auto 1fr;gap:12px 16px}
+.card>.view{grid-column:1;grid-row:1/4;height:calc(100dvh - 130px);min-height:260px}
+.card>select,.card>.btns,.card>.result{grid-column:2}
+.card select,.btns,.result{margin:0}
+.result{align-self:start}
+}
+@media (max-aspect-ratio:1/1){.view{height:clamp(220px,52dvh,720px)}}
+.btns{justify-content:center;align-items:center;gap:18px}
+button.main{flex:none;width:78px;height:78px;padding:0;font-size:0;border-radius:50%;background:#fff;border:5px solid var(--card);box-shadow:0 0 0 3px var(--tx),0 6px 18px rgba(0,0,0,.25)}
+button.main:active{transform:scale(.92)}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1><span class="logo"></span>Chroma</h1>
+  <p class="sub">Apunta, pulsa «Escanear» y te digo el color real. Solo escanea cuando tú lo decides.</p>
+  <div class="card">
+    <select id="cams" aria-label="Elegir cámara"></select>
+    <div class="view">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="shot"></canvas>
+      <div class="reticle" id="reticle"></div>
+      <div class="hint" id="hint">Centra el objeto en el círculo</div>
+      <div class="badge" id="badge"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="btns">
+      <button class="main" id="scan" aria-label="Escanear color"></button>
+      <button id="back" style="display:none">Volver a la cámara</button>
+    </div>
+    <div class="result" id="result">
+      <div class="swatch" id="sw"></div>
+      <div>
+        <div class="name" id="nm">Pulsa «Escanear»</div>
+        <div class="near" id="nr"></div>
+        <div class="meta" id="mt"></div>
+        <button id="say" style="padding:8px 12px;margin-top:8px;font-size:.85rem">🔊 Leer en voz alta</button>
+      </div>
+    </div>
+  </div>
+  <h2>Escaneos recientes</h2>
+  <div class="hist" id="hist"><div class="empty">Aún no hay escaneos.</div></div>
+</div>
+<script>
+const COLORS=[["Negro",0,0,0],["Gris oscuro",85,85,85],["Gris",128,128,128],["Gris claro",192,192,192],["Blanco",255,255,255],["Rojo",220,30,40],["Burdeos",120,0,30],["Rosa",255,160,195],["Fucsia",230,30,140],["Naranja",255,140,0],["Marrón",120,72,36],["Beige",225,200,160],["Crema",255,245,210],["Amarillo",255,225,0],["Mostaza",210,165,30],["Verde lima",165,220,40],["Verde",40,170,70],["Verde oscuro",0,95,40],["Verde oliva",110,120,40],["Verde menta",170,235,200],["Turquesa",30,200,190],["Cian",0,200,240],["Azul claro",130,190,250],["Azul",30,90,220],["Azul marino",10,30,100],["Violeta",130,60,200],["Lila",190,150,230],["Morado",100,20,120],["Magenta",230,30,200],["Salmón",250,128,114],["Coral",255,100,80],["Verde azulado",0,128,128]];
+const $=id=>document.getElementById(id);
+const video=$('video'),shot=$('shot'),ctx=shot.getContext('2d',{willReadFrequently:true});
+let stream=null,frozen=null,last=null,hist=[];
+
+function lab(r,g,b){[r,g,b]=[r,g,b].map(v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92});
+ let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;
+ const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;return[116*f(y)-16,500*(f(x)-f(y)),200*(f(y)-f(z))]}
+const LABS=COLORS.map(c=>lab(c[1],c[2],c[3]));
+function nearest(r,g,b){const l=lab(r,g,b);const d=LABS.map((p,i)=>[Math.hypot(l[0]-p[0],l[1]-p[1],l[2]-p[2]),i]).sort((a,b)=>a[0]-b[0]);return[COLORS[d[0][1]][0],COLORS[d[1][1]][0]]}
+function shade(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510;return l>.82?"muy claro":l<.2?"muy oscuro":l>.65?"claro":l<.35?"oscuro":""}
+const hex=(r,g,b)=>'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+function showMsg(t){$('msg').textContent=t;$('msg').style.display='grid'}
+
+async function listCams(){
+ const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');
+ const cur=stream&&stream.getVideoTracks()[0].getSettings().deviceId;
+ $('cams').innerHTML=d.map((x,i)=>`<option value="${x.deviceId}" ${x.deviceId===cur?'selected':''}>${x.label||'Cámara '+(i+1)}</option>`).join('');
+}
+async function start(id){
+ try{
+  if(!navigator.mediaDevices)throw new Error('nosupport');
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:id?{deviceId:{exact:id},width:{ideal:1280},height:{ideal:960}}:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}});
+  video.srcObject=stream;$('msg').style.display='none';await listCams();
+ }catch(e){showMsg(e.message==='nosupport'?'Tu navegador no permite acceder a la cámara aquí.':'No se pudo acceder a la cámara. Concede el permiso en tu navegador y recarga la página.')}
+}
+$('cams').onchange=e=>{back();start(e.target.value)};
+
+function sample(x,y){ // x,y en píxeles de la imagen congelada
+ const R=Math.max(4,Math.round(shot.width*.012));
+ const sx=Math.max(0,Math.min(shot.width-1,Math.round(x-R))),sy=Math.max(0,Math.min(shot.height-1,Math.round(y-R)));
+ const w=Math.min(2*R+1,shot.width-sx),h=Math.min(2*R+1,shot.height-sy);
+ const px=[];for(let yy=sy;yy<sy+h;yy++){const o=(yy*shot.width+sx)*4;for(let k=0;k<w*4;k++)px.push(frozen.data[o+k])}let r=0,g=0,b=0,n=px.length/4;
+ for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2]}
+ r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);
+ ctx.putImageData(frozen,0,0);
+ ctx.lineWidth=Math.max(3,shot.width*.005);ctx.strokeStyle='#000';ctx.beginPath();ctx.arc(x,y,R*2.2+ctx.lineWidth,0,7);ctx.stroke();
+ ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,y,R*2.2,0,7);ctx.stroke();
+ show(r,g,b);
+}
+function show(r,g,b){
+ const[n1,n2]=nearest(r,g,b),s=shade(r,g,b);
+ last={name:n1+(s&&!/oscuro|claro/i.test(n1)?' '+s:''),r,g,b};
+ $('result').style.display='flex';$('sw').style.background=`rgb(${r},${g},${b})`;
+ $('nm').textContent=last.name;$('nr').textContent='También parecido a: '+n2;
+ $('mt').innerHTML=`<span class="hex">${hex(r,g,b)}</span><div style="margin-top:6px">RGB ${r}, ${g}, ${b}</div>`;
+ const bd=$('badge');bd.style.display='flex';bd.innerHTML=`<i style="background:rgb(${r},${g},${b})"></i><b>${last.name}</b><span>${hex(r,g,b)}</span>`;
+ hist.unshift({...last});hist=hist.slice(0,12);
+ $('hist').innerHTML=hist.map(h=>`<div class="chip"><i style="background:rgb(${h.r},${h.g},${h.b})"></i>${h.name}</div>`).join('');
+}
+$('scan').onclick=()=>{
+ if(!stream||!video.videoWidth){showMsg('La cámara aún no está lista.');return}
+ shot.width=video.videoWidth;shot.height=video.videoHeight;
+ ctx.drawImage(video,0,0);frozen=ctx.getImageData(0,0,shot.width,shot.height);
+ shot.style.display='block';video.style.display='none';$('reticle').style.display='none';
+ $('back').style.display='block';$('hint').textContent='Toca la imagen para medir otro punto';
+ sample(shot.width/2,shot.height/2);
+};
+shot.onclick=e=>{
+ const b=shot.getBoundingClientRect(),s=Math.max(b.width/shot.width,b.height/shot.height);
+ const ox=(shot.width*s-b.width)/2,oy=(shot.height*s-b.height)/2;
+ sample((e.clientX-b.left+ox)/s,(e.clientY-b.top+oy)/s);
+};
+function back(){$('badge').style.display='none';shot.style.display='none';video.style.display='block';$('reticle').style.display='block';$('back').style.display='none';$('hint').textContent='Centra el objeto en el círculo'}
+$('back').onclick=back;
+$('say').onclick=()=>{if(last&&window.speechSynthesis){const u=new SpeechSynthesisUtterance('Color: '+last.name);u.lang='es-ES';speechSynthesis.cancel();speechSynthesis.speak(u)}};
+start();
+</script>
+</body>
+</html>
